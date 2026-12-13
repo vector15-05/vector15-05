@@ -7,7 +7,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/profile-light.svg">
-  <img src="assets/profile-dark.svg" width="860" alt="Vinayak Joshi (vector15-05), data science @ VIT Vellore, focused on backend · system design and ML &amp; AI systems. Projects: Shirabe: CLI stock-research agent for NSE/BSE + US markets; Manteis: QLoRA continued pretraining of Qwen2.5-7B on a novel series; NASA BPS: leakage-free DNA-damage classifier on NASA microscopy; AegisKV: attention-aware page replacement for LLM KV caches; Self-Healing Net: failure prediction + RL recovery on network graphs; HeteroSched: two-tier CPU/GPU task scheduler (team project); GoHarness: build-your-own Claude Code: an agent loop in Go; Tsuchi: anime episode tracker with instant email alerts; Hibiki: synchronized ASCII video + audio player for the terminal; Zelos: server-authoritative real-time multiplayer quiz engine; HookShield: phishing URL detection dashboard. Stack: languages: Python, Go, TypeScript, C++, C, JavaScript, Java, R; ml / ai: PyTorch, scikit-learn, NumPy, Pandas, QLoRA, Gemini, Ollama, Gymnasium; backend: FastAPI, Express, Bun, WebSockets, BullMQ, Prisma, Drizzle, Zod; frontend: React, Next.js, Tailwind, Vite, WebGL, Socket.io; data &amp; infra: PostgreSQL, Redis, SQLite, Supabase, Docker, CUDA, Nginx, Linux. 388 contributions in the last 12 months across 114 active days.">
+  <img src="assets/profile-dark.svg" width="860" alt="Vinayak Joshi (vector15-05), data science @ VIT Vellore, focused on backend · system design and ML &amp; AI systems. Projects: Shirabe: CLI stock-research agent for NSE/BSE + US markets; Manteis: QLoRA continued pretraining of Qwen2.5-7B on a novel series; NASA BPS: leakage-free DNA-damage classifier on NASA microscopy; GoHarness: build-your-own Claude Code: an agent loop in Go; Tsuchi: anime episode tracker with instant email alerts; Hibiki: synchronized ASCII video + audio player for the terminal; Zelos: server-authoritative real-time multiplayer quiz engine. Stack: languages: Python, Go, TypeScript, C++, C, JavaScript, Java, R; ml / ai: PyTorch, scikit-learn, NumPy, Pandas, QLoRA, Gemini, Ollama, Gymnasium; backend: FastAPI, Express, Bun, WebSockets, BullMQ, Prisma, Drizzle, Zod; frontend: React, Next.js, Tailwind, Vite, WebGL, Socket.io; data &amp; infra: PostgreSQL, Redis, SQLite, Supabase, Docker, CUDA, Nginx, Linux. 388 contributions in the last 12 months across 114 active days.">
 </picture>
 
 </div>
@@ -22,14 +22,10 @@
 | [Shirabe](https://github.com/vector15-05/Shirabe) | CLI stock-research agent for NSE/BSE + US markets | Python, Gemini, SQLite, numpy RAG | active |
 | [Manteis](https://github.com/vector15-05/Manteis) | QLoRA continued pretraining of Qwen2.5-7B on a novel series | Unsloth, QLoRA, PyMuPDF, Ollama | active |
 | [NASA BPS](https://github.com/vector15-05/nasa-bps-radiation) | leakage-free DNA-damage classifier on NASA microscopy | PyTorch, ResNet-18, Grad-CAM, boto3 | active |
-| [AegisKV](https://github.com/vector15-05/AegisKV) | attention-aware page replacement for LLM KV caches | Python, FastAPI, simulation | live |
-| [Self-Healing Net](https://github.com/vector15-05/Self-Healing-Network_Topology) | failure prediction + RL recovery on network graphs | NetworkX, PyTorch GNN, Gymnasium, Mininet | shipped |
-| [HeteroSched](https://github.com/vector15-05/HeteroSched) | two-tier CPU/GPU task scheduler (team project) | C++17, CUDA, React | shipped |
 | [GoHarness](https://github.com/vector15-05/GoHarness) | build-your-own Claude Code: an agent loop in Go | Go, tool calling | shipped |
 | [Tsuchi](https://github.com/vector15-05/Tsuchi) | anime episode tracker with instant email alerts | Next.js, Express, BullMQ, Postgres | live |
 | [Hibiki](https://github.com/vector15-05/Hibiki) | synchronized ASCII video + audio player for the terminal | Go, ffmpeg, mpv | shipped |
 | [Zelos](https://github.com/vector15-05/Zelos) | server-authoritative real-time multiplayer quiz engine | Bun, WebSockets, Redis, Postgres | shipped |
-| [HookShield](https://github.com/vector15-05/HookShield) | phishing URL detection dashboard | scikit-learn, FastAPI, React | shipped |
 
 ### Stack
 

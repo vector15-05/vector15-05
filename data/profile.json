@@ -26,15 +26,6 @@
     {"repo": "nasa-bps-radiation", "name": "NASA BPS", "type": "ml",
      "tagline": "leakage-free DNA-damage classifier on NASA microscopy",
      "stack": ["PyTorch", "ResNet-18", "Grad-CAM", "boto3"]},
-    {"repo": "AegisKV", "type": "systems",
-     "tagline": "attention-aware page replacement for LLM KV caches",
-     "stack": ["Python", "FastAPI", "simulation"]},
-    {"repo": "Self-Healing-Network_Topology", "name": "Self-Healing Net", "type": "ml",
-     "tagline": "failure prediction + RL recovery on network graphs",
-     "stack": ["NetworkX", "PyTorch GNN", "Gymnasium", "Mininet"]},
-    {"repo": "HeteroSched", "type": "systems",
-     "tagline": "two-tier CPU/GPU task scheduler (team project)",
-     "stack": ["C++17", "CUDA", "React"]},
     {"repo": "GoHarness", "type": "agent",
      "tagline": "build-your-own Claude Code: an agent loop in Go",
      "stack": ["Go", "tool calling"]},
@@ -46,10 +37,7 @@
      "stack": ["Go", "ffmpeg", "mpv"]},
     {"repo": "Zelos", "type": "web",
      "tagline": "server-authoritative real-time multiplayer quiz engine",
-     "stack": ["Bun", "WebSockets", "Redis", "Postgres"]},
-    {"repo": "HookShield", "type": "ml",
-     "tagline": "phishing URL detection dashboard",
-     "stack": ["scikit-learn", "FastAPI", "React"]}
+     "stack": ["Bun", "WebSockets", "Redis", "Postgres"]}
   ],
 
   "flagship": {
@@ -95,15 +83,11 @@
     {"date": "2026-12", "lane": "main", "title": "Shirabe", "detail": "stock agent, hand-written harness"},
     {"date": "2026-11", "lane": "main", "title": "Manteis", "detail": "QLoRA CPT on Qwen2.5-7B"},
     {"date": "2026-11", "lane": "main", "title": "nasa-bps-radiation", "detail": "ResNet-18 on space-radiation data"},
-    {"date": "2026-10", "lane": "main", "title": "AegisKV", "detail": "KV-cache paging simulator"},
-    {"date": "2026-10", "lane": "main", "title": "Self-Healing Net", "detail": "GNN + RL network recovery"},
-    {"date": "2026-10", "lane": "team", "title": "HeteroSched", "detail": "CPU/GPU scheduler, team build"},
     {"date": "2026-10", "lane": "oss", "title": "huggingface_hub", "detail": "bugfix PR merged"},
     {"date": "2026-09", "lane": "main", "title": "GoHarness", "detail": "an agent loop, in Go"},
     {"date": "2026-08", "lane": "main", "title": "Tsuchi", "detail": "anime alerts, live on Vercel"},
     {"date": "2026-06", "lane": "main", "title": "Hibiki", "detail": "ASCII video in the terminal"},
     {"date": "2026-05", "lane": "main", "title": "Zelos", "detail": "real-time quiz engine"},
-    {"date": "2026-04", "lane": "main", "title": "HookShield", "detail": "phishing URL detection"},
     {"date": "2026-01", "lane": "main", "title": "hello, github", "detail": "first commits"}
   ]
 }
