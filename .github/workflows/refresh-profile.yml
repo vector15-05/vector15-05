@@ -1,0 +1,44 @@
+name: Refresh profile
+
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/**", "data/profile.json", "data/portrait.txt"]
+  schedule:
+    - cron: "17 2 * * *"   # daily; contribution data doesn't need more
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# a push and the daily run must not race on `git push`
+concurrency:
+  group: refresh-profile
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch contributions + repo stats
+        run: python3 scripts/fetch_github.py
+        env:
+          GH_PROFILE_USER: ${{ github.repository_owner }}
+          # Optional: a read-only fine-grained PAT in secrets.GH_PAT also counts
+          # private contributions. The workflow token reads public ones.
+          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+
+      - name: Render SVGs + README
+        run: python3 scripts/render.py
+
+      - name: Commit & push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/github.json assets README.md
+          git diff --staged --quiet && exit 0
+          git commit -m "auto: refresh profile"
+          git pull --rebase
+          git push
