@@ -1,93 +1,24 @@
 {
   "name": "Vinayak Joshi",
   "handle": "vector15-05",
-  "kana": "ベクトル",
-  "station": "15",
   "school": "data science @ VIT Vellore",
-  "focus": ["backend · system design", "ML & AI systems"],
+  "focus": [
+    "backend · system design",
+    "ML & AI systems"
+  ],
   "motto": "I like to build stuff | veni vidi vici",
-  "roles": ["backend systems", "ML pipelines", "agent harnesses", "terminal toys"],
-  "langs": ["python", "go", "typescript", "c++"],
+  "langs": [
+    "python",
+    "go",
+    "typescript",
+    "c++"
+  ],
   "os": "GNU/Linux (arch, btw)",
   "links": [
-    {"label": "x", "text": "@_vector15", "url": "https://x.com/_vector15"}
-  ],
-  "ticker": ["Python", "Go", "TypeScript", "C++", "PyTorch", "FastAPI", "Express", "Bun",
-             "Next.js", "React", "PostgreSQL", "Redis", "BullMQ", "Docker", "CUDA", "Gemini",
-             "QLoRA", "WebSockets", "SQLite", "Linux"],
-
-  "projects": [
-    {"repo": "Shirabe", "type": "agent",
-     "tagline": "CLI stock-research agent for NSE/BSE + US markets",
-     "stack": ["Python", "Gemini", "SQLite", "numpy RAG"]},
-    {"repo": "Manteis", "type": "ml",
-     "tagline": "QLoRA continued pretraining of Qwen2.5-7B on a novel series",
-     "stack": ["Unsloth", "QLoRA", "PyMuPDF", "Ollama"]},
-    {"repo": "nasa-bps-radiation", "name": "NASA BPS", "type": "ml",
-     "tagline": "leakage-free DNA-damage classifier on NASA microscopy",
-     "stack": ["PyTorch", "ResNet-18", "Grad-CAM", "boto3"]},
-    {"repo": "GoHarness", "type": "agent",
-     "tagline": "build-your-own Claude Code: an agent loop in Go",
-     "stack": ["Go", "tool calling"]},
-    {"repo": "Tsuchi", "type": "web", "homepage": "https://tsuchi-nu.vercel.app",
-     "tagline": "anime episode tracker with instant email alerts",
-     "stack": ["Next.js", "Express", "BullMQ", "Postgres"]},
-    {"repo": "Hibiki", "type": "tools",
-     "tagline": "synchronized ASCII video + audio player for the terminal",
-     "stack": ["Go", "ffmpeg", "mpv"]},
-    {"repo": "Zelos", "type": "web",
-     "tagline": "server-authoritative real-time multiplayer quiz engine",
-     "stack": ["Bun", "WebSockets", "Redis", "Postgres"]}
-  ],
-
-  "flagship": {
-    "repo": "Shirabe",
-    "title": "shirabe",
-    "subtitle": "how my stock-research agent runs, with no agent framework",
-    "line": [
-      {"label": "you", "sub": "chat CLI · TUI"},
-      {"label": "planner", "sub": "cheap model → JSON plan"},
-      {"label": "harness", "sub": "tool loop · step cap"},
-      {"label": "gemini", "sub": "follows the plan"}
-    ],
-    "hub": 2,
-    "depots": [
-      {"label": "13 tools", "sub": "market data + news"},
-      {"label": "memory", "sub": "SQLite: watchlist, theses"},
-      {"label": "RAG", "sub": "numpy cosine over notes"},
-      {"label": "skills", "sub": "markdown playbooks"}
-    ],
-    "facts": [
-      {"value": "13", "label": "tools"},
-      {"value": "4", "label": "playbooks"},
-      {"value": "256", "label": "tests"},
-      {"value": "26", "label": "eval cases"},
-      {"value": "0", "label": "frameworks"}
-    ]
-  },
-
-  "network": [
-    {"code": "L", "name": "languages", "color": "amb",
-     "stops": ["Python", "Go", "TypeScript", "C++", "C", "JavaScript", "Java", "R"]},
-    {"code": "M", "name": "ml / ai", "color": "red",
-     "stops": ["PyTorch", "scikit-learn", "NumPy", "Pandas", "QLoRA", "Gemini", "Ollama", "Gymnasium"]},
-    {"code": "B", "name": "backend", "color": "grn",
-     "stops": ["FastAPI", "Express", "Bun", "WebSockets", "BullMQ", "Prisma", "Drizzle", "Zod"]},
-    {"code": "F", "name": "frontend", "color": "cyn",
-     "stops": ["React", "Next.js", "Tailwind", "Vite", "WebGL", "Socket.io"]},
-    {"code": "D", "name": "data & infra", "color": "vio",
-     "stops": ["PostgreSQL", "Redis", "SQLite", "Supabase", "Docker", "CUDA", "Nginx", "Linux"]}
-  ],
-
-  "log": [
-    {"date": "2026-12", "lane": "main", "title": "Shirabe", "detail": "stock agent, hand-written harness"},
-    {"date": "2026-11", "lane": "main", "title": "Manteis", "detail": "QLoRA CPT on Qwen2.5-7B"},
-    {"date": "2026-11", "lane": "main", "title": "nasa-bps-radiation", "detail": "ResNet-18 on space-radiation data"},
-    {"date": "2026-10", "lane": "oss", "title": "huggingface_hub", "detail": "bugfix PR merged"},
-    {"date": "2026-09", "lane": "main", "title": "GoHarness", "detail": "an agent loop, in Go"},
-    {"date": "2026-08", "lane": "main", "title": "Tsuchi", "detail": "anime alerts, live on Vercel"},
-    {"date": "2026-06", "lane": "main", "title": "Hibiki", "detail": "ASCII video in the terminal"},
-    {"date": "2026-05", "lane": "main", "title": "Zelos", "detail": "real-time quiz engine"},
-    {"date": "2026-01", "lane": "main", "title": "hello, github", "detail": "first commits"}
+    {
+      "label": "x",
+      "text": "@_vector15",
+      "url": "https://x.com/_vector15"
+    }
   ]
 }

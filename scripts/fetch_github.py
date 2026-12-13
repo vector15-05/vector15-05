@@ -1,101 +1,46 @@
-"""Fetch the contribution calendar and repo metadata -> data/github.json.
+"""Fetch the public repo list -> data/github.json.
 
-With GH_TOKEN set (the workflow passes its own token) it uses the GraphQL API.
-Without one it falls back to the public contributions page + REST API, so it
-also works on a laptop with no setup. Standard library only.
+The whoami terminal shows how many original (non-fork) repos there are. The file
+only changes when a repo is added, removed or forked, so the daily workflow only
+commits when that count can change. GH_TOKEN is optional (it raises the API rate
+limit). Standard library only.
 """
 import json
 import os
-import re
 import sys
 import urllib.request
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "github.json"
-UA = {"User-Agent": "profile-readme-renderer"}
-
-QUERY = """
-query($login: String!) {
-  user(login: $login) {
-    contributionsCollection {
-      contributionCalendar {
-        totalContributions
-        weeks { contributionDays { date contributionCount } }
-      }
-    }
-    repositories(first: 100, ownerAffiliations: OWNER, privacy: PUBLIC,
-                 orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes { name stargazerCount homepageUrl pushedAt createdAt isFork }
-    }
-  }
-}"""
 
 
-def _get(url, headers=None, data=None):
-    req = urllib.request.Request(url, data=data, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode()
-
-
-def via_graphql(login, token):
-    body = json.dumps({"query": QUERY, "variables": {"login": login}}).encode()
-    res = json.loads(_get("https://api.github.com/graphql",
-                          {"Authorization": f"bearer {token}", "Content-Type": "application/json"}, body))
-    if res.get("errors"):
-        raise RuntimeError(res["errors"])
-    user = res["data"]["user"]
-    cal = user["contributionsCollection"]["contributionCalendar"]
-    days = [{"date": d["date"], "count": d["contributionCount"]}
-            for w in cal["weeks"] for d in w["contributionDays"]]
-    repos = {r["name"]: {"stars": r["stargazerCount"], "homepage": r["homepageUrl"] or "",
-                         "pushed": r["pushedAt"], "created": r["createdAt"], "fork": r["isFork"]}
-             for r in user["repositories"]["nodes"]}
-    return days, repos
-
-
-def via_public(login):
-    html = _get(f"https://github.com/users/{login}/contributions")
-    ids = {cid: d for d, cid in re.findall(r'data-date="([\d-]+)" id="(contribution-day-component-[\d-]+)"', html)}
-    counts = {}
-    for cid, tip in re.findall(r'for="(contribution-day-component-[\d-]+)"[^>]*>([^<]*)</tool-tip>', html):
-        m = re.match(r"(\d[\d,]*|No) contribution", tip)
-        if cid in ids and m:
-            counts[ids[cid]] = 0 if m.group(1) == "No" else int(m.group(1).replace(",", ""))
-    if not counts:
-        raise RuntimeError("could not parse the contributions page")
-    days = [{"date": d, "count": c} for d, c in sorted(counts.items())]
-    raw = json.loads(_get(f"https://api.github.com/users/{login}/repos?per_page=100"))
-    repos = {r["name"]: {"stars": r["stargazers_count"], "homepage": r["homepage"] or "",
-                         "pushed": r["pushed_at"], "created": r["created_at"], "fork": r["fork"]}
-             for r in raw}
-    return days, repos
+def repos(login, token):
+    headers = {"User-Agent": "profile-readme-renderer", "Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    out, page = {}, 1
+    while True:
+        url = f"https://api.github.com/users/{login}/repos?per_page=100&page={page}"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+            batch = json.loads(r.read())
+        out.update({x["name"]: {"fork": x["fork"]} for x in batch})
+        if len(batch) < 100:
+            return out
+        page += 1
 
 
 def main():
     profile = json.loads((ROOT / "data" / "profile.json").read_text())
     login = os.environ.get("GH_PROFILE_USER") or profile["handle"]
-    token = os.environ.get("GH_TOKEN")
-    days = repos = None
-    for name, fn in (("graphql", lambda: via_graphql(login, token)), ("public", lambda: via_public(login))):
-        if name == "graphql" and not token:
-            continue
-        try:
-            days, repos = fn()
-            break
-        except Exception as e:
-            print(f"{name} fetch failed: {e}", file=sys.stderr)
-    if days is None:  # keep yesterday's data rather than fail the run
-        print(f"keeping the existing {OUT.name}", file=sys.stderr)
+    try:
+        data = repos(login, os.environ.get("GH_TOKEN"))
+    except Exception as e:  # keep the last good file rather than fail the run
+        print(f"fetch failed ({e}); keeping {OUT.name}", file=sys.stderr)
         return
-    head = {"login": login, "fetched": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
-    rows = [f' "{k}": {json.dumps(v)}' for k, v in head.items()]
-    rows.append(' "days": [\n' + ",\n".join("  " + json.dumps(d) for d in days) + "\n ]")
-    rows.append(' "repos": {\n' + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}"
-                                            for k, v in sorted(repos.items())) + "\n }")
-    OUT.write_text("{\n" + ",\n".join(rows) + "\n}\n")
-    print(f"{login}: {sum(d['count'] for d in days)} contributions, {len(repos)} repos -> {OUT}")
+    OUT.write_text("{\n \"repos\": {\n" + ",\n".join(
+        f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(data.items())) + "\n }\n}\n")
+    print(f"{login}: {len(data)} repos ({sum(not v['fork'] for v in data.values())} original) -> {OUT}")
 
 
 if __name__ == "__main__":

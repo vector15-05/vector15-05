@@ -1,16 +1,14 @@
 """Render the profile: assets/profile-dark.svg, assets/profile-light.svg, README.md.
 
-Inputs: data/profile.json (hand-edited), data/github.json (scripts/fetch_github.py),
-data/portrait.txt (scripts/make_portrait.py). Standard library only.
+Two panels: a "whoami" terminal beside an ASCII portrait, and a closing scene
+of a neon torii over a koi pond at night.
 
-The theme is a night-time rail line: each section is a station, projects are a
-departure board, the stack is a metro map. Animations are CSS + SMIL, which
-GitHub keeps when it serves an SVG through <img>.
+Inputs: data/profile.json (hand-edited), data/github.json (scripts/fetch_github.py),
+data/portrait.txt (scripts/make_portrait.py). Standard library only. Animations
+are CSS + SMIL, which GitHub keeps when it serves an SVG through <img>.
 """
-import hashlib
 import json
 import random
-from datetime import date, datetime, timedelta
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -29,10 +27,7 @@ PALETTES = {
                   h0="#ebe6d9", h1="#f3d49a", h2="#e6ad4f", h3="#c98317", h4="#8f5a00"),
 }
 # Physical objects (LED board, station sign, shrine scene) look the same in both modes.
-FIXED = dict(board="#07090f", bline="#1b2030", led="#ffb648", ledg="#9ad14f", ledr="#ff5468",
-             ledc="#4fc3f7", ledv="#b48cff", ledw="#d3d8e2", ledd="#626a80")
-TYPE_COLOR = {"agent": "ledr", "ml": "ledv", "systems": "ledc", "web": "ledg", "tools": "led"}
-LANE_COLOR = {"main": "grn", "team": "cyn", "oss": "vio"}
+FIXED = dict(board="#07090f", led="#ffb648", ledd="#626a80")
 
 
 # ---------------------------------------------------------------- helpers
@@ -43,12 +38,6 @@ def esc(s):
 def tw(s, size, ls=0.0):
     """Approximate rendered width of monospace text (CJK glyphs are ~1em)."""
     return sum(size if ord(c) > 0x2E80 else size * CW for c in s) + ls * len(s)
-
-
-def fit(s, size, width):
-    while s and tw(s, size) > width:
-        s = s[:-2].rstrip(" ·") + "…"
-    return s
 
 
 def text(x, y, s, size=12, cls="f-ink", anchor=None, bold=False, ls=None, jp=False, extra=""):
@@ -84,155 +73,12 @@ def typing_values(n, cw, start, per, x0=0.0):
 def load():
     p = json.loads((ROOT / "data/profile.json").read_text())
     g_path = ROOT / "data/github.json"
-    g = json.loads(g_path.read_text()) if g_path.exists() else {"days": [], "repos": {}, "fetched": ""}
+    g = json.loads(g_path.read_text()) if g_path.exists() else {"repos": {}}
     portrait = (ROOT / "data/portrait.txt").read_text().rstrip("\n").split("\n")
     return p, g, portrait
 
 
-def project_rows(p, g):
-    today = datetime.strptime(g["fetched"], "%Y-%m-%d") if g.get("fetched") else datetime.now()
-    rows = []
-    for pr in p["projects"]:
-        meta = g["repos"].get(pr["repo"], {})
-        created = (meta.get("created") or pr.get("created") or "")[:7]
-        pushed = meta.get("pushed")
-        recent = pushed and (today - datetime.strptime(pushed[:10], "%Y-%m-%d")).days <= 21
-        status = pr.get("status") or ("live" if pr.get("homepage") or meta.get("homepage")
-                                      else "boarding" if recent else "arrived")
-        rows.append({**pr, "name": pr.get("name", pr["repo"]), "created": created,
-                     "stars": meta.get("stars", 0), "status": status,
-                     "url": f"https://github.com/{p['handle']}/{pr['repo']}"})
-    return rows
-
-
-def contrib_stats(days):
-    counts = [d["count"] for d in days]
-    total = sum(counts)
-    active = sum(1 for c in counts if c)
-    longest = run = 0
-    for c in counts:
-        run = run + 1 if c else 0
-        longest = max(longest, run)
-    cur, i = 0, len(counts) - 1
-    if i >= 0 and counts[i] == 0:
-        i -= 1  # today may not have anything yet
-    while i >= 0 and counts[i]:
-        cur, i = cur + 1, i - 1
-    best = max(days, key=lambda d: d["count"]) if days else {"date": "", "count": 0}
-    months = {}
-    for d in days:
-        months[d["date"][:7]] = months.get(d["date"][:7], 0) + d["count"]
-    busiest = max(months, key=months.get) if months else ""
-    return dict(total=total, active=active, longest=longest, current=cur, best=best, busiest=busiest)
-
-
 # ---------------------------------------------------------------- sections
-def hero(p, g):
-    H = 400
-    o = []
-    # station-number badge + the line used as a nav bar, with a train stopping at each station
-    o.append('<rect x="24" y="18" width="48" height="48" rx="10" class="f-bg s-grn" stroke-width="4"/>')
-    o.append(text(48, 36, "V", 10, "f-dim", "middle", True) + text(48, 57, esc(p["station"]), 18, "f-ink", "middle", True))
-    stops = ["whoami", "departures", "express", "network", "ridership", "log"]
-    x0, x1, ly = 100, 828, 42
-    xs = [x0 + 30 + i * (x1 - x0 - 60) / (len(stops) - 1) for i in range(len(stops))]
-    o.append(f'<path d="M{x0} {ly}H{x1}" class="s-grn" stroke-width="6" stroke-linecap="round"/>')
-    o.append(f'<g class="navtrain" transform="translate({xs[0]:.1f} {ly})"><rect x="-17" y="-7" width="34" height="14" rx="7" class="f-amb"/>'
-             '<rect x="-10" y="-3" width="5" height="5" rx="1" class="f-bg"/><rect x="-2" y="-3" width="5" height="5" rx="1" class="f-bg"/>'
-             '<rect x="6" y="-3" width="5" height="5" rx="1" class="f-bg"/></g>')
-    for i, (x, s) in enumerate(zip(xs, stops)):
-        o.append(f'<circle cx="{x:.1f}" cy="{ly}" r="6.5" class="f-bg s-ink" stroke-width="2.8"/>')
-        o.append(text(x, ly + 24, s, 10, "f-dim", "middle", ls=1))
-    # keyframes: travel between stations, dwell at each, fade at the end and loop
-    travel, dwell = 1.5, 1.1
-    total = len(xs) * dwell + (len(xs) - 1) * travel + 1.0
-    t, frames = 0.0, []
-    for i, x in enumerate(xs):
-        frames.append((t, x, 1)); t += dwell; frames.append((t, x, 1))
-        if i < len(xs) - 1:
-            t += travel
-    frames.append((total - 0.5, xs[-1], 0)); frames.append((total, xs[0], 0))
-    kf = "".join(f"{100 * a / total:.2f}%{{transform:translate({x:.1f}px,{ly}px);opacity:{op}}}" for a, x, op in frames)
-    style = f"@keyframes navtrain{{{kf}}}.navtrain{{animation:navtrain {total:.1f}s ease-in-out infinite}}"
-
-    # identity
-    o.append(text(40, 120, ts(p["kana"], "f-dim", jp=True) + ts("  ·  " + p["handle"], "f-dim"), 13, "f-dim", ls=2))
-    o.append(text(40, 168, esc(p["name"]), 42, "f-ink", bold=True))
-    # typed roles: one clip rect per role, all on one shared cycle; the cursor follows
-    size, px = 20, 40 + tw("I build ", 20)
-    cw = size * CW
-    per, back, hold = 0.075, 0.035, 1.8
-    starts, t = [], 0.4
-    for r in p["roles"]:
-        starts.append(t)
-        t += len(r) * per + hold + len(r) * back + 0.35
-    cycle = t
-    o.append(text(40, 210, "I build", size, "f-ink"))
-    cursor_ev = [(0.0, 0.0)]
-    for i, (r, st) in enumerate(zip(p["roles"], starts)):
-        ev = [(0.0, 0.0)]
-        for k in range(1, len(r) + 1):
-            ev.append((st + k * per, k * cw))
-        te = st + len(r) * per + hold
-        for k in range(len(r) - 1, -1, -1):
-            te += back
-            ev.append((te, k * cw))
-        cursor_ev += ev[1:]
-        kt = ";".join(f"{a / cycle:.4f}" for a, _ in ev)
-        vals = ";".join(f"{v:.1f}" for _, v in ev)
-        o.append(f'<clipPath id="role{i}"><rect x="{px:.1f}" y="186" height="34" width="0">'
-                 f'<animate attributeName="width" values="{vals}" keyTimes="{kt}" dur="{cycle:.2f}s" '
-                 f'calcMode="discrete" repeatCount="indefinite"/></rect></clipPath>')
-        o.append(f'<g clip-path="url(#role{i})">{text(px, 210, esc(r), size, "f-amb", bold=True)}</g>')
-    cursor_ev.sort()
-    kt = ";".join(f"{a / cycle:.4f}" for a, _ in cursor_ev)
-    vals = ";".join(f"{px + v + 2:.1f}" for _, v in cursor_ev)
-    o.append(f'<rect x="{px + 2:.1f}" y="192" width="11" height="22" class="f-amb blink">'
-             f'<animate attributeName="x" values="{vals}" keyTimes="{kt}" dur="{cycle:.2f}s" '
-             f'calcMode="discrete" repeatCount="indefinite"/></rect>')
-    o.append(text(40, 248, esc(p["school"]), 14, "f-dim"))
-    o.append(text(40, 272, ts("now: ", "f-amb") + ts("  ·  ".join(p["focus"]), "f-dim"), 14, "f-dim"))
-    # pills
-    x = 40
-    pills = [("i like to build stuff", "grn", True), ("veni · vidi · vici", "amb", False)]
-    pills += [(f'{l["label"]} {l["text"]}', "cyn", False) for l in p["links"][:1]]
-    for label, col, pulse in pills:
-        w = tw(label, 12) + 40
-        o.append(f'<rect x="{x}" y="296" width="{w:.0f}" height="30" rx="15" class="f-bg2 s-line"/>')
-        o.append(f'<circle cx="{x + 16}" cy="311" r="4" class="f-{col}{" pulse" if pulse else ""}"/>')
-        o.append(text(x + 28, 315, esc(label), 12, "f-ink"))
-        x += w + 10
-
-    # station name sign (eki-meihyo)
-    sx, sy, sw, sh = 548, 96, 272, 150
-    sign = [f'<rect x="{sx + 44}" y="{sy + sh - 4}" width="6" height="58" fill="#59606f"/>',
-            f'<rect x="{sx + sw - 50}" y="{sy + sh - 4}" width="6" height="58" fill="#59606f"/>',
-            f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="7" fill="#f4f4f0" stroke="#b9bdc6" stroke-width="1.5"/>',
-            f'<rect x="{sx + 14}" y="{sy + 14}" width="34" height="34" rx="7" fill="#fff" stroke="{FIXED["ledg"]}" stroke-width="3.5"/>',
-            text(sx + 31, sy + 27, "V", 8, "", "middle", True, extra=' fill="#333"'),
-            text(sx + 31, sy + 43, esc(p["station"]), 13, "", "middle", True, extra=' fill="#111"'),
-            text(sx + sw / 2 + 8, sy + 66, esc(p["kana"]), 34, "", "middle", True, jp=True, extra=' fill="#141414"'),
-            text(sx + sw / 2 + 8, sy + 92, "vector", 15, "", "middle", ls=5, extra=' fill="#3a3f4a"'),
-            f'<rect x="{sx}" y="{sy + 106}" width="{sw}" height="30" fill="#5c9e22"/>',
-            text(sx + 14, sy + 126, "← " + ts("しらべ", "", jp=True) + " shirabe", 11, "", extra=' fill="#fff"'),
-            text(sx + sw - 14, sy + 126, "??? next →", 11, "", "end", extra=' fill="#fff"')]
-    o.append(f'<g class="flicker">{"".join(sign)}</g>')
-
-    # LED ticker
-    items = "  ◆  ".join(s.upper() for s in p["ticker"]) + "  ◆  "
-    size, ls = 13, 1.5
-    L = tw(items, size, ls)
-    o.append(f'<clipPath id="tick"><rect x="24" y="350" width="{W - 48}" height="30" rx="6"/></clipPath>')
-    o.append(f'<rect x="24" y="350" width="{W - 48}" height="30" rx="6" class="f-board"/>')
-    o.append(f'<g clip-path="url(#tick)"><g class="ticker">'
-             + text(36, 370, esc(items), size, "f-led", bold=True, ls=ls, extra=' xml:space="preserve"')
-             + text(36 + L, 370, esc(items), size, "f-led", bold=True, ls=ls, extra=' xml:space="preserve"')
-             + '</g><rect x="24" y="350" width="812" height="30" fill="url(#ledgrid)"/></g>')
-    style += (f"@keyframes ticker{{to{{transform:translateX(-{L:.1f}px)}}}}"
-              f".ticker{{animation:ticker {L / 45:.1f}s linear infinite}}")
-    return "".join(o), H, style
-
-
 def about(p, g, portrait):
     o = [header(1, "whoami", f"~/{p['handle']}", "grn")]
     # ASCII portrait on a CRT-ish panel, revealed by a scanline
@@ -294,231 +140,6 @@ def about(p, g, portrait):
                  f'<animate attributeName="width" {typing_values(len(s), cw, t + 0.25, 0.06)}/></rect></clipPath>')
         o.append(f'<g clip-path="url(#cmd{i})">{text(cx, y, esc(s), size, "f-ink", bold=True)}</g>')
         t += 0.25 + len(s) * 0.06 + 0.3
-    return "".join(o), H, ""
-
-
-def departures(p, g):
-    rows = project_rows(p, g)
-    bx, by, bw = 24, 86, W - 48
-    rh = 50
-    bh = 40 + 26 + len(rows) * rh + 10
-    H = by + bh + 24
-    o = [header(2, "departures", "projects, newest first", "amb")]
-    o.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="10" class="f-board" stroke="#000" stroke-width="2"/>')
-    o.append(f'<rect x="{bx + 5}" y="{by + 5}" width="{bw - 10}" height="{bh - 10}" rx="7" fill="none" class="s-bline"/>')
-    o.append(text(bx + 20, by + 27, ts("発車案内", "f-led", True, True) + ts("  DEPARTURES", "f-led", True), 15, "f-led", ls=2))
-    o.append(text(bx + bw - 20, by + 27, f"updated {g.get('fetched', '')}", 10.5, "f-ledd", "end", ls=1))
-    o.append(f'<path d="M{bx + 12} {by + 40}H{bx + bw - 12}" class="s-bline" stroke-width="1.5"/>')
-    cols = {"since": bx + 20, "train": bx + 86, "dest": bx + 182, "via": bx + 446, "status": bx + bw - 20}
-    hy = by + 58
-    for k, label in (("since", "SINCE"), ("train", "TRAIN"), ("dest", "DESTINATION"), ("via", "VIA")):
-        o.append(text(cols[k], hy, label, 9.5, "f-ledd", ls=1.5))
-    o.append(text(cols["status"], hy, "STATUS", 9.5, "f-ledd", "end", ls=1.5))
-    for i, r in enumerate(rows):
-        ry = by + 66 + i * rh
-        c = TYPE_COLOR.get(r["type"], "led")
-        row = [text(cols["since"], ry + 22, r["created"][2:].replace("-", "."), 14, "f-led", bold=True),
-               f'<rect x="{cols["train"]}" y="{ry + 9}" width="74" height="18" rx="4" fill="none" class="s-{c}" stroke-width="1.3"/>',
-               text(cols["train"] + 37, ry + 22, r["type"].upper(), 9.5, f"f-{c}", "middle", True, ls=1),
-               text(cols["dest"], ry + 22, ts(r["name"], "f-led", True)
-                    + (ts(f'  ★{r["stars"]}', "f-ledd") if r["stars"] else ""), 16, "f-led"),
-               text(cols["dest"], ry + 40, esc(fit(r["tagline"], 10.5, cols["status"] - cols["dest"])), 10.5, "f-ledw"),
-               text(cols["via"], ry + 22, esc(fit(" · ".join(r["stack"]), 10.5, cols["status"] - cols["via"] - 96)), 10.5, "f-ledd")]
-        if r["status"] == "live":
-            row.append(text(cols["status"], ry + 22, "● LIVE", 11, "f-ledg", "end", True, ls=1))
-        elif r["status"] == "boarding":
-            row.append(text(cols["status"], ry + 22, "▶ BOARDING", 11, "f-led blink", "end", True, ls=1))
-        else:
-            row.append(text(cols["status"], ry + 22, "ARRIVED", 11, "f-ledd", "end", True, ls=1))
-        o.append(f'<a href="{esc(r["url"])}"><g class="flip" style="animation-delay:{0.15 + i * 0.09:.2f}s">{"".join(row)}</g></a>')
-        if i < len(rows) - 1:
-            o.append(f'<path d="M{bx + 14} {ry + rh}H{bx + bw - 14}" class="s-bline" stroke-dasharray="2 4"/>')
-    o.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="10" fill="url(#ledgrid)"/>')
-    return "".join(o), H, ""
-
-
-def flagship(p, g):
-    f = p["flagship"]
-    H = 432
-    stars = g["repos"].get(f["repo"], {}).get("stars", 0)
-    o = [header(3, f"limited express: {f['title']}", f["subtitle"], "red")]
-    label = f"{p['handle']}/{f['repo']}" + (f"  ★{stars}" if stars else "")
-    o.append(text(W - 28, 45, esc(label), 11, "f-dim", "end"))
-    bw, bh, gap = 170, 56, 33
-    xs = [40 + i * (bw + gap) for i in range(4)]
-    cxs = [x + bw / 2 for x in xs]
-    my, dy = 150, 290
-    hub = cxs[f["hub"]]
-    # track + packets (drawn before the boxes so the boxes hide them)
-    o.append(f'<path id="mainline" d="M{cxs[0]} {my}H{cxs[-1]}" class="s-red" stroke-width="6" stroke-linecap="round"/>')
-    for k in range(3):
-        o.append(f'<circle r="4.5" class="f-amb"><animateMotion dur="3.6s" begin="{-k * 1.2:.1f}s" repeatCount="indefinite">'
-                 f'<mpath href="#mainline"/></animateMotion></circle>')
-    for i, cx in enumerate(cxs):
-        if abs(cx - hub) < 1:
-            d = f"M{hub} {my + bh / 2}V{dy - bh / 2}"
-        else:
-            s = 1 if cx > hub else -1
-            d = (f"M{hub} {my + bh / 2}V{my + 48}Q{hub} {my + 58} {hub + 10 * s} {my + 58}"
-                 f"H{cx - 10 * s}Q{cx} {my + 58} {cx} {my + 68}V{dy - bh / 2}")
-        o.append(f'<path id="br{i}" d="{d}" fill="none" class="s-red" stroke-width="3.5" opacity=".55"/>')
-        o.append(f'<circle r="3.5" class="f-cyn"><animateMotion dur="{3.2 + i * 0.4:.1f}s" begin="{-i * 0.7:.1f}s" '
-                 f'repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear">'
-                 f'<mpath href="#br{i}"/></animateMotion></circle>')
-    for i, (x, st) in enumerate(zip(xs, f["line"])):
-        is_hub = i == f["hub"]
-        o.append(f'<rect x="{x}" y="{my - bh / 2}" width="{bw}" height="{bh}" rx="10" class="f-bg2 s-{"red" if is_hub else "line"}"'
-                 f' stroke-width="{2.5 if is_hub else 1.5}"/>')
-        o.append(text(x + bw / 2, my - 3, esc(st["label"]), 14, "f-ink", "middle", True))
-        o.append(text(x + bw / 2, my + 15, esc(st["sub"]), 10, "f-dim", "middle"))
-    for x, dp in zip(xs, f["depots"]):
-        o.append(f'<rect x="{x}" y="{dy - bh / 2}" width="{bw}" height="{bh}" rx="10" class="f-bg s-line" stroke-width="1.5"/>')
-        o.append(text(x + bw / 2, dy - 3, esc(dp["label"]), 13, "f-ink", "middle", True))
-        o.append(text(x + bw / 2, dy + 15, esc(dp["sub"]), 10, "f-dim", "middle"))
-    n = len(f["facts"])
-    fw = (W - 48 - (n - 1) * 14) / n
-    for i, fc in enumerate(f["facts"]):
-        x = 24 + i * (fw + 14)
-        o.append(f'<g class="rise" style="animation-delay:{0.2 + i * 0.1:.1f}s">'
-                 f'<rect x="{x:.1f}" y="350" width="{fw:.1f}" height="58" rx="10" class="f-bg2 s-line"/>'
-                 + text(x + fw / 2, 379, esc(fc["value"]), 22, "f-amb", "middle", True)
-                 + text(x + fw / 2, 398, esc(fc["label"]), 10.5, "f-dim", "middle", ls=1) + "</g>")
-    return "".join(o), H, ""
-
-
-def network(p, g):
-    lines = p["network"]
-    sp = 72
-    H = 96 + len(lines) * sp + 20
-    o = [header(4, "network map", "what I build with, one line per domain", "cyn")]
-    x0, x1, dip = 172, 832, 24
-
-    for i, ln in enumerate(lines):
-        y = 116 + i * sp
-        c = ln["color"]
-        n = len(ln["stops"])
-        xs = [x0 + 22 + k * (x1 - x0 - 44) / (n - 1) for k in range(n)]
-        # two 45-degree bends, each centred in the gap between two stations
-        a, b = max(1, n // 3), max(2, n - n // 3)
-        d1 = (xs[a - 1] + xs[a]) / 2 - dip / 2
-        d2 = (xs[b - 1] + xs[b]) / 2 - dip / 2
-
-        def y_at(x, y=y, d1=d1, d2=d2):
-            if x <= d1: return y
-            if x <= d1 + dip: return y + (x - d1)
-            if x <= d2: return y + dip
-            if x <= d2 + dip: return y + dip - (x - d2)
-            return y
-
-        o.append(f'<circle cx="44" cy="{y}" r="15" class="f-{c}"/>')
-        o.append(text(44, y + 5, ln["code"], 14, "f-bg", "middle", True))
-        o.append(text(68, y + 4, esc(ln["name"]), 12, f"f-{c}", bold=True))
-        d = f"M{x0} {y}H{d1:.1f}l{dip} {dip}H{d2:.1f}l{dip} {-dip}H{x1}"
-        o.append(f'<path id="net{i}" d="{d}" pathLength="1" fill="none" class="s-{c} draw" stroke-width="7" '
-                 f'stroke-linecap="round" stroke-linejoin="round" style="animation-delay:{i * 0.18:.2f}s"/>')
-        o.append(f'<g><rect x="-13" y="-5.5" width="26" height="11" rx="5.5" class="f-{c} s-bg" stroke-width="2"/>'
-                 f'<animateMotion dur="{11 + i * 1.7:.1f}s" begin="{-i * 2.3:.1f}s" repeatCount="indefinite" rotate="auto" '
-                 f'keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#net{i}"/></animateMotion></g>')
-        for k, (sx, s) in enumerate(zip(xs, ln["stops"])):
-            sy = y_at(sx)
-            o.append(f'<g class="pop" style="animation-delay:{0.5 + i * 0.18 + k * 0.05:.2f}s">'
-                     f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="6.5" class="f-bg s-ink" stroke-width="2.6"/>'
-                     + text(sx, sy - 13 if sy == y else sy + 22, esc(s), 11, "f-ink", "middle") + "</g>")
-    return "".join(o), H, ""
-
-
-def ridership(p, g):
-    days = g["days"]
-    st = contrib_stats(days)
-    o = [header(5, "ridership", "contributions, last 12 months", "amb")]
-    if not days:
-        return "".join(o), 100, ""
-    first = date.fromisoformat(days[0]["date"])
-    pad = (first.weekday() + 1) % 7  # weeks start on Sunday
-    cells = [None] * pad + days
-    ncol = (len(cells) + 6) // 7
-    step, sz = 14, 11
-    gw = ncol * step - 3
-    gx, gy = (W - gw) / 2 + 12, 112
-    nz = sorted(d["count"] for d in days if d["count"])
-    q = [nz[int(len(nz) * f)] for f in (0.25, 0.5, 0.75)] if nz else [1, 1, 1]
-
-    def level(c):
-        return 0 if c == 0 else 1 if c <= q[0] else 2 if c <= q[1] else 3 if c <= q[2] else 4
-
-    last_month = None
-    for col in range(ncol):
-        for row in range(7):
-            k = col * 7 + row
-            if k >= len(cells) or cells[k] is None:
-                continue
-            d = cells[k]
-            x, y = gx + col * step, gy + row * step
-            dt = date.fromisoformat(d["date"])
-            if row == 0 or k == pad:
-                if dt.month != last_month and dt.day <= 7 and col < ncol - 1:
-                    o.append(text(x, gy - 10, dt.strftime("%b").lower(), 10, "f-dim"))
-                last_month = dt.month if dt.day <= 7 else last_month
-            o.append(f'<rect x="{x:.1f}" y="{y}" width="{sz}" height="{sz}" rx="2.5" class="f-h{level(d["count"])} pop" '
-                     f'style="animation-delay:{col * 0.016 + row * 0.01:.2f}s"><title>{d["count"]} on {d["date"]}</title></rect>')
-            if d is st["best"] and d["count"]:
-                o.append(f'<rect x="{x - 2.5:.1f}" y="{y - 2.5}" width="{sz + 5}" height="{sz + 5}" rx="4" fill="none" '
-                         f'class="s-amb pulse" stroke-width="1.5"/>')
-    for row, lab in ((1, "mon"), (3, "wed"), (5, "fri")):
-        o.append(text(gx - 8, gy + row * step + 9, lab, 9.5, "f-dim", "end"))
-    ly = gy + 7 * step + 8
-    lx = gx + gw - 5 * 14 - 30
-    o.append(text(lx - 6, ly + 9, "less", 9.5, "f-dim", "end"))
-    for i in range(5):
-        o.append(f'<rect x="{lx + i * 14}" y="{ly}" width="11" height="11" rx="2.5" class="f-h{i}"/>')
-    o.append(text(lx + 5 * 14 + 2, ly + 9, "more", 9.5, "f-dim"))
-    best = st["best"]
-    bdate = date.fromisoformat(best["date"]).strftime("%b %d").lower() if best["date"] else ""
-    busiest = datetime.strptime(st["busiest"], "%Y-%m").strftime("%b '%y").lower() if st["busiest"] else ""
-    tiles = [(st["total"], "contributions"), (st["active"], "active days"),
-             (f'{st["longest"]}d', "longest streak"), (best["count"], f"best day · {bdate}"),
-             (busiest, "busiest month")]
-    n, ty = len(tiles), ly + 30
-    tw_ = (W - 48 - (n - 1) * 14) / n
-    for i, (v, lab) in enumerate(tiles):
-        x = 24 + i * (tw_ + 14)
-        o.append(f'<g class="rise" style="animation-delay:{0.6 + i * 0.1:.1f}s">'
-                 f'<rect x="{x:.1f}" y="{ty}" width="{tw_:.1f}" height="58" rx="10" class="f-bg2 s-line"/>'
-                 + text(x + tw_ / 2, ty + 29, esc(v), 22, "f-amb", "middle", True)
-                 + text(x + tw_ / 2, ty + 48, esc(lab), 10.5, "f-dim", "middle") + "</g>")
-    return "".join(o), ty + 58 + 24, ""
-
-
-def log(p, g):
-    entries = p["log"]
-    rh, y0 = 34, 104
-    H = y0 + (len(entries) - 1) * rh + 40
-    o = [header(6, "git log --graph --oneline", "how I got here, newest first", "vio")]
-    mx, sx = 48, 74
-    ys = [y0 + i * rh for i in range(len(entries))]
-    o.append(f'<path id="trunk" d="M{mx} {ys[-1]}V{ys[0]}" class="s-grn" stroke-width="3"/>')
-    o.append(f'<circle r="3.5" class="f-amb"><animateMotion dur="7s" repeatCount="indefinite"><mpath href="#trunk"/></animateMotion></circle>')
-    for i, (e, y) in enumerate(zip(entries, ys)):
-        lane = e.get("lane", "main")
-        c = LANE_COLOR.get(lane, "grn")
-        cx = mx
-        if lane != "main":
-            cx = sx
-            o.append(f'<path d="M{mx} {y + 22}C{mx} {y + 10} {sx} {y + 14} {sx} {y}C{sx} {y - 14} {mx} {y - 10} {mx} {y - 22}" '
-                     f'fill="none" class="s-{c}" stroke-width="2.5"/>')
-        h = hashlib.sha1(f'{e["date"]}{e["title"]}'.encode()).hexdigest()[:7]
-        parts = ts(h, "f-dim") + " " + ts(e["date"], "f-amb")
-        if i == 0:
-            parts += " " + ts("(HEAD -> main)", "f-cyn", True)
-        if lane != "main":
-            parts += " " + ts(f"[{lane}]", f"f-{c}", True)
-        parts += " " + ts(e["title"], "f-ink", True) + ts(f' — {e["detail"]}', "f-dim")
-        head = ' class="f-amb s-amb"' if i == 0 else f' class="f-bg s-{c}"'
-        o.append(f'<g class="slide" style="animation-delay:{0.1 + i * 0.07:.2f}s">'
-                 f'<circle cx="{cx}" cy="{y}" r="5.5"{head} stroke-width="2.5"/>'
-                 + text(104, y + 4.5, parts, 12.5, "f-ink", extra=' xml:space="preserve"') + "</g>")
-        if i == 0:
-            o.append(f'<circle cx="{cx}" cy="{y}" r="9" fill="none" class="s-amb pulse" stroke-width="1.5"/>')
     return "".join(o), H, ""
 
 
@@ -612,16 +233,6 @@ def footer(p, g):
 # ---------------------------------------------------------------- assembly
 BASE_CSS = """
 .blink{animation:blink 1.05s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s ease-in-out infinite}
-@keyframes pulse{50%{transform:scale(1.35);opacity:.35}}
-.flicker{animation:flicker 1.6s linear both}
-@keyframes flicker{0%{opacity:0}8%{opacity:.9}11%{opacity:.15}17%{opacity:1}21%{opacity:.4}26%,100%{opacity:1}}
-.flip{transform-box:fill-box;transform-origin:center;animation:flip 18s cubic-bezier(.2,.8,.3,1) infinite both}
-@keyframes flip{0%{transform:scaleY(0);opacity:0}2.5%,97%{transform:scaleY(1);opacity:1}100%{transform:scaleY(0);opacity:0}}
-.draw{stroke-dasharray:1;animation:draw 1.8s ease-out both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-.pop{animation:pop .5s ease-out both}@keyframes pop{from{opacity:0}}
-.rise{animation:rise .6s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.slide{animation:slide .5s ease-out both}@keyframes slide{from{opacity:0;transform:translateX(-10px)}}
 .twinkle{animation:twinkle 3.5s ease-in-out infinite}@keyframes twinkle{50%{opacity:.15}}
 .scanbar{animation:scanbar 5s linear infinite}@keyframes scanbar{from{transform:translateY(0)}to{transform:translateY(400px)}}
 .neon{animation:neon 7s linear infinite}
@@ -639,12 +250,10 @@ BASE_CSS = """
 .lamp{animation:lamp 3s ease-in-out infinite}@keyframes lamp{30%{opacity:.75}60%{opacity:.95}80%{opacity:.7}}
 .petal{animation:petal linear infinite}
 @keyframes petal{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.9}100%{transform:translate(-170px,320px) rotate(600deg);opacity:0}}
-a{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 """
 
 DEFS = """<defs>
-<pattern id="ledgrid" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 2.5H3M2.5 0V3" stroke="#07090f" stroke-width=".9" opacity=".5"/></pattern>
 <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".28"/></pattern>
 <linearGradient id="scanbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb648" stop-opacity="0"/><stop offset="1" stop-color="#ffb648" stop-opacity=".16"/></linearGradient>
 <radialGradient id="moonglow"><stop offset=".3" stop-color="#f4e7c5" stop-opacity=".16"/><stop offset="1" stop-color="#f4e7c5" stop-opacity="0"/></radialGradient>
@@ -659,8 +268,7 @@ def build_svg(mode, p, g, portrait):
     css = "svg{" + ";".join(f"--{k}:{v}" for k, v in pal.items()) + f";font-family:{FONT}}}"
     css += "".join(f".f-{k}{{fill:var(--{k})}}.s-{k}{{stroke:var(--{k})}}" for k in pal)
     css += BASE_CSS.replace("\n", "")
-    parts = [hero(p, g), about(p, g, portrait), departures(p, g), flagship(p, g),
-             network(p, g), ridership(p, g), log(p, g), footer(p, g)]
+    parts = [about(p, g, portrait), footer(p, g)]
     body, y = [], 0
     for i, (svg, h, style) in enumerate(parts):
         css += style
@@ -674,46 +282,27 @@ def build_svg(mode, p, g, portrait):
 
 
 def alt_text(p, g):
-    projects = "; ".join(f'{r["name"]}: {r["tagline"]}' for r in project_rows(p, g))
-    stack = "; ".join(f'{ln["name"]}: {", ".join(ln["stops"])}' for ln in p["network"])
-    st = contrib_stats(g["days"])
-    return (f'{p["name"]} ({p["handle"]}), {p["school"]}, focused on {" and ".join(p["focus"])}. '
-            f'Projects: {projects}. Stack: {stack}. '
-            f'{st["total"]} contributions in the last 12 months across {st["active"]} active days.')
+    return (f'{p["name"]} ({p["handle"]}): an ASCII portrait beside a terminal. {p["school"]}; '
+            f'focused on {" and ".join(p["focus"])}; writes {", ".join(p["langs"])}. '
+            f'Motto: {p["motto"]}. Closing scene: a neon torii gate over a koi pond at night.')
 
 
 def readme(p, g):
-    rows = project_rows(p, g)
-    lines = [
+    return "\n".join([
         "<!-- Generated by scripts/render.py from data/profile.json. Edit that file, not this one. -->",
         "",
         '<div align="center">',
-        "",
-        f'**{p["name"]}** · {p["school"]} · {" · ".join(p["focus"])}<br>',
-        " · ".join(f'<a href="{l["url"]}">{l["label"]} {l["text"]}</a>' for l in p["links"]),
         "",
         "<picture>",
         '  <source media="(prefers-color-scheme: light)" srcset="assets/profile-light.svg">',
         f'  <img src="assets/profile-dark.svg" width="860" alt="{esc(alt_text(p, g))}">',
         "</picture>",
         "",
+        " · ".join(f'<a href="{l["url"]}">{l["label"]} {l["text"]}</a>' for l in p["links"]),
+        "",
         "</div>",
         "",
-        "<details>",
-        "<summary>Text version</summary>",
-        "",
-        "### Projects",
-        "",
-        "| Project | What it is | Stack | Status |",
-        "| --- | --- | --- | --- |",
-    ]
-    for r in rows:
-        status = {"boarding": "active", "arrived": "shipped"}.get(r["status"], r["status"])
-        lines.append(f'| [{r["name"]}]({r["url"]}) | {r["tagline"]} | {", ".join(r["stack"])} | {status} |')
-    lines += ["", "### Stack", ""]
-    lines += [f'- **{ln["name"]}:** {", ".join(ln["stops"])}' for ln in p["network"]]
-    lines += ["", "</details>", ""]
-    return "\n".join(lines)
+    ])
 
 
 def main():
