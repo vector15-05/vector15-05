@@ -16,6 +16,11 @@
   "os": "GNU/Linux (arch, btw)",
   "links": [
     {
+      "label": "portfolio",
+      "text": "vector15-05.github.io",
+      "url": "https://vector15-05.github.io"
+    },
+    {
       "label": "x",
       "text": "@_vector15",
       "url": "https://x.com/_vector15"

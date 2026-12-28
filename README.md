@@ -7,6 +7,6 @@
   <img src="assets/profile-dark.svg" width="860" alt="Vinayak Joshi (vector15-05): an ASCII portrait beside a terminal. data science @ VIT Vellore; focused on backend · system design and ML &amp; AI systems; writes python, go, typescript, c++. Motto: I like to build stuff | veni vidi vici. Closing scene: a neon torii gate over a koi pond at night.">
 </picture>
 
-<a href="https://x.com/_vector15">x @_vector15</a>
+<a href="https://vector15-05.github.io">portfolio vector15-05.github.io</a> · <a href="https://x.com/_vector15">x @_vector15</a>
 
 </div>
