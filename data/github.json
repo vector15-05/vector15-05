@@ -33,6 +33,7 @@
   "Zelos": {"fork": false},
   "fs-pokedex": {"fork": true},
   "git-room": {"fork": true},
+  "gprMax": {"fork": true},
   "nasa-bps-radiation": {"fork": false},
   "vector15-05": {"fork": false},
   "vector15-05.github.io": {"fork": false},
